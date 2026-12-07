@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import Sidebar from "./Sidebar";
+import Sidebar, { MobileSidebar } from "./Sidebar";
 import Header from "./Header";
+import useMediaQuery from "../hooks/useMediaQuery";
 
 /* ================= PAGE SHADE =================
  * Same look as the website's pages (e.g. /events/browse/promote-events):
@@ -78,17 +79,49 @@ export default function Layout({
     setExpanded((prev) => !prev);
   };
 
+  // Below lg (1024px) the sidebar is hidden and the menu opens as a drawer.
+  // Below sm (640px) the role switches move from the header into that drawer.
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const switchesInHeader = useMediaQuery("(min-width: 640px)");
+  const closeMobileMenu = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    if (isDesktop) setOpen(false);
+  }, [isDesktop]);
+
+  const hasSwitches = Boolean(user && (ActiveRoleSwitch || OrgRoleSwitch));
+  const drawerFooter =
+    !switchesInHeader && hasSwitches ? (
+      <div className="flex flex-wrap items-center gap-2">
+        {ActiveRoleSwitch && <ActiveRoleSwitch user={user} />}
+        {OrgRoleSwitch && <OrgRoleSwitch />}
+      </div>
+    ) : null;
+
   return (
     <div className="flex min-h-screen">
 
       {/* ================= SIDEBAR ================= */}
       <Sidebar expanded={expanded} user={user} current_module={current_module} />
 
+      {/* ================= MOBILE MENU (below lg) ================= */}
+      {!isDesktop && (
+        <MobileSidebar
+          open={open}
+          onClose={closeMobileMenu}
+          user={user}
+          current_module={current_module}
+          logo={logo}
+          onLogoClick={onLogoClick}
+          footer={drawerFooter}
+        />
+      )}
+
       {/* ================= MAIN ================= */}
       <style>{SHADE_CSS}</style>
       <div
-        className={`hx-page flex flex-col flex-1 transition-all duration-300 ${
-          expanded ? "ml-[240px]" : "ml-[70px]"
+        className={`hx-page flex flex-col flex-1 min-w-0 transition-all duration-300 ${
+          expanded ? "lg:ml-[240px]" : "lg:ml-[70px]"
         }`}
       >
 
@@ -107,11 +140,12 @@ export default function Layout({
           ActiveRoleSwitch={ActiveRoleSwitch}
           OrgRoleSwitch={OrgRoleSwitch}
           NotificationComponent={NotificationComponent}
+          showSwitches={switchesInHeader}
         />
 
         {/* ================= CONTENT ================= */}
         <div className="hx-page-shade" aria-hidden="true" />
-        <main className="hx-page-main p-6 pt-[70px]">
+        <main className="hx-page-main min-w-0 px-3 pb-6 pt-[72px] sm:px-4 lg:p-6 lg:pt-[70px]">
           {children}
         </main>
 

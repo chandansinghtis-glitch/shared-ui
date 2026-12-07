@@ -38,6 +38,8 @@ export default function Header({
   ActiveRoleSwitch,
   OrgRoleSwitch,
   NotificationComponent,
+  // false on phones: Layout shows the role switches in the mobile menu instead
+  showSwitches = true,
 }) {
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -62,17 +64,18 @@ export default function Header({
     // Light Happnex blue, same as the top of the website's pages (it blends
     // into the page shade drawn by Layout). Styles: hx-topbar in Layout.jsx.
     <header className="hx-topbar fixed top-0 left-0 right-0 backdrop-blur-lg border-b z-50">
-      <div className="flex items-center justify-between h-[60px] px-4">
+      <div className="flex items-center justify-between h-[60px] px-2 sm:px-4">
 
         {/* ================= LEFT ================= */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3 min-w-0">
 
           {/* MOBILE MENU */}
           <Button
             onClick={() => setOpen(true)}
             size="icon"
             variant="ghost"
-            className="lg:hidden rounded-full hover:bg-muted"
+            aria-label="Open menu"
+            className="lg:hidden h-10 w-10 shrink-0 rounded-full hover:bg-muted"
           >
             <AlignJustify className="h-6 w-6" />
           </Button>
@@ -95,14 +98,14 @@ export default function Header({
             <img
               src={logo}
               onClick={() => onLogoClick?.()}
-              className="w-32 cursor-pointer"
+              className="w-24 sm:w-32 shrink-0 cursor-pointer"
               alt="logo"
             />
           )}
         </div>
 
         {/* ================= RIGHT ================= */}
-        <div className="flex items-center gap-3 ml-auto">
+        <div className="flex items-center gap-1 sm:gap-3 ml-auto">
 
           {/* SEARCH */}
           <div className="relative hidden">
@@ -139,7 +142,7 @@ export default function Header({
           {/* ================= USER MENU ================= */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-gray-100">
+              <button aria-label="Account menu" className="flex items-center gap-2 px-1 sm:px-2 py-1 rounded-md hover:bg-gray-100">
 
                 {/* ICON */}
                 <div className="h-9 w-9 flex items-center justify-center rounded-md bg-muted">
@@ -187,8 +190,8 @@ export default function Header({
           </DropdownMenu>
 
           {/* ================= SWITCHES ================= */}
-          {user && ActiveRoleSwitch && <ActiveRoleSwitch user={user} />}
-          {user && OrgRoleSwitch && <OrgRoleSwitch />}
+          {showSwitches && user && ActiveRoleSwitch && <ActiveRoleSwitch user={user} />}
+          {showSwitches && user && OrgRoleSwitch && <OrgRoleSwitch />}
 
         </div>
       </div>

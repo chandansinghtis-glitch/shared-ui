@@ -1,5 +1,6 @@
 import {
-  ChevronDown
+  ChevronDown,
+  X
 } from "lucide-react";
 import { Fragment, useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -29,7 +30,9 @@ const filterMenuByPermissions = (menus, userPermissions) => {
 };
 
 // ================== MenuItems ==================
-function MenuItems({ isOpen, user, current_module }) {
+// onNavigate: called after a menu item is chosen (the mobile drawer closes).
+// touch: bigger tap targets for the mobile drawer.
+function MenuItems({ isOpen, user, current_module, onNavigate, touch = false }) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -91,6 +94,8 @@ function MenuItems({ isOpen, user, current_module }) {
   const handleNavigation = (module, path) => {
     if (!path) return;
 
+    onNavigate?.();
+
     // Internal navigation (same React app)
     if (module === current_module) {
       navigate(path);
@@ -138,7 +143,7 @@ function MenuItems({ isOpen, user, current_module }) {
 
             {/* Parent menu */}
             <div
-              className={`relative group flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 transition-all
+              className={`relative group flex cursor-pointer items-center gap-2 rounded-md px-3 transition-all ${touch ? "min-h-[44px] py-2.5" : "py-2"}
     ${isActive(menuItem.path) || activeParent
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground hover:shadow-sm"
@@ -147,6 +152,11 @@ function MenuItems({ isOpen, user, current_module }) {
               onClick={() => {
                 if (hasSubmenu && isOpen) {
                   toggleSubmenu(menuItem.id);
+                } else if (hasSubmenu && !isOpen) {
+                  // Collapsed menu on a touch screen (no hover): tap opens the
+                  // flyout; tapping elsewhere closes it via onMouseLeave.
+                  clearTimeout(hoverTimeoutRef.current);
+                  setHoveredParent(menuItem.id);
                 } else if (!hasSubmenu && menuItem.path) {
                   handleNavigation(menuItem.module, menuItem.path);
                 }
@@ -184,7 +194,9 @@ function MenuItems({ isOpen, user, current_module }) {
                     e.stopPropagation();
                     toggleSubmenu(menuItem.id);
                   }}
-                  className="p-1 rounded hover:bg-muted"
+                  aria-label={isSubmenuOpen ? `Collapse ${menuItem.label}` : `Expand ${menuItem.label}`}
+                  aria-expanded={isSubmenuOpen}
+                  className={`rounded hover:bg-muted ${touch ? "p-2 -mr-2" : "p-1"}`}
                 >
                   <ChevronDown
                     className={`h-4 w-4 transition-transform duration-300 ${isSubmenuOpen ? "rotate-180" : ""
@@ -222,7 +234,7 @@ function MenuItems({ isOpen, user, current_module }) {
             {/* Expanded submenu */}
             {hasSubmenu && isOpen && (
               <div
-                className={`ml-6 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${isSubmenuOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+                className={`ml-6 flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${isSubmenuOpen ? "max-h-[48rem] opacity-100" : "max-h-0 opacity-0"
                   }`}
               >
 
@@ -230,7 +242,7 @@ function MenuItems({ isOpen, user, current_module }) {
                   <div
                     key={sub.id}
                     onClick={() => handleNavigation(sub.module, sub.path)}
-                    className={`px-2 py-2 rounded-md text-sm cursor-pointer transition-all
+                    className={`px-2 rounded-md text-sm cursor-pointer transition-all ${touch ? "py-3" : "py-2"}
                       ${isActive(sub.path)
                         ? "bg-primary/10 text-primary font-medium"
                         : "hover:bg-muted"
@@ -279,5 +291,102 @@ export default function Sidebar({ expanded = true, user, current_module }) {
       </style>
 
     </Fragment>
+  );
+}
+
+// ================== Mobile drawer (below lg) ==================
+// Same permission-filtered menu as the desktop sidebar, in a slide-in panel.
+// Closes on: backdrop tap, Escape, choosing an item, route change.
+export function MobileSidebar({ open, onClose, user, current_module, logo, onLogoClick, footer }) {
+  const { pathname } = useLocation();
+  const closeRef = useRef(null);
+
+  // Close when the route changes (e.g. browser back)
+  const firstPath = useRef(pathname);
+  useEffect(() => {
+    if (firstPath.current !== pathname) {
+      firstPath.current = pathname;
+      onClose?.();
+    }
+  }, [pathname, onClose]);
+
+  // Escape closes; lock page scroll while open; focus the close button
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open, onClose]);
+
+  return (
+    <div
+      className={`lg:hidden fixed inset-0 z-[60] ${open ? "" : "pointer-events-none"}`}
+      aria-hidden={!open}
+    >
+      {/* Backdrop */}
+      <div
+        className={`absolute inset-0 bg-black/40 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
+        onClick={onClose}
+      />
+
+      {/* Panel */}
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Main menu"
+        className={`absolute inset-y-0 left-0 flex w-[85vw] max-w-[320px] flex-col border-r bg-background shadow-xl transition-transform duration-300 ease-out ${open ? "translate-x-0" : "-translate-x-full"}`}
+      >
+        <div className="flex h-[60px] shrink-0 items-center justify-between border-b px-4">
+          {logo ? (
+            <img
+              src={logo}
+              alt="logo"
+              className="w-28 cursor-pointer"
+              onClick={() => {
+                onClose?.();
+                onLogoClick?.();
+              }}
+            />
+          ) : (
+            <span />
+          )}
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-muted"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+          {open && (
+            <MenuItems
+              isOpen
+              touch
+              user={user}
+              current_module={current_module}
+              onNavigate={onClose}
+            />
+          )}
+        </div>
+
+        {footer && (
+          <div className="shrink-0 border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {footer}
+          </div>
+        )}
+      </aside>
+    </div>
   );
 }
