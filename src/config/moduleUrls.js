@@ -45,6 +45,7 @@ export const EVENT_ROUTES = {
   EDIT_EVENT: (eventId) => `/eventcreate/${eventId}`,
 
   CATEGORIES: "/event-cats",
+  LIVE_APPROVALS: "/live-approvals",
 
   REVENUE: (eventId) => `/event-revenue/${eventId}`,
 

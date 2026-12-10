@@ -62,6 +62,13 @@ export const adminSidebarMenuItems = [
         permissions: ["event.create"],
       },
       {
+        id: "liveapprovals",
+        label: "Live Approval Requests",
+        module: "event",
+        path: EVENT_ROUTES.LIVE_APPROVALS,
+        permissions: ["event.approval.manage"],
+      },
+      {
         id: "categories",
         label: "Categories",
         module: "event",
@@ -157,7 +164,7 @@ export const adminSidebarMenuItems = [
   },
 
   // ================= Finance =================
- 
+
   {
     id: "finance",
     label: "Finance",
@@ -179,7 +186,7 @@ export const adminSidebarMenuItems = [
         path: EVENT_ROUTES.ORG_ADMIN_PAYOUT,
         permissions: ["setting.manage"],
       },
-     
+
     ],
   },
 
