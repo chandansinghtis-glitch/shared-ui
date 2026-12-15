@@ -8,23 +8,32 @@ import { adminSidebarMenuItems } from "../navigation/menu";
 import { MODULE_URLS } from "../config/moduleUrls";
 
 // ================== Helper: Filter menu items by permissions ==================
-const filterMenuByPermissions = (menus, userPermissions) => {
+
+const filterMenuByPermissions = (menus, userPermissions = []) => {
   return menus
-    .map(menu => {
-      const filteredSubmenus = menu.submenus
-        ? menu.submenus.filter(sub =>
-          sub.permissions.some(p => userPermissions.includes(p))
+    .map((menu) => {
+      // Parent permission is mandatory
+      if (
+        menu.permissions?.length > 0 &&
+        !menu.permissions.some((permission) =>
+          userPermissions.includes(permission)
         )
+      ) {
+        return null;
+      }
+
+      const filteredSubmenus = menu.submenus
+        ? menu.submenus.filter((submenu) =>
+            submenu.permissions?.some((permission) =>
+              userPermissions.includes(permission)
+            )
+          )
         : [];
 
-      const includeMenu =
-        (menu.permissions &&
-          menu.permissions.some(p => userPermissions.includes(p))) ||
-        filteredSubmenus.length > 0;
-
-      if (!includeMenu) return null;
-
-      return { ...menu, submenus: filteredSubmenus };
+      return {
+        ...menu,
+        submenus: filteredSubmenus,
+      };
     })
     .filter(Boolean);
 };
