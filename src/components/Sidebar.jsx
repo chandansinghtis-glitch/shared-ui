@@ -9,7 +9,9 @@ import { MODULE_URLS } from "../config/moduleUrls";
 
 // ================== Helper: Filter menu items by permissions ==================
 
-const filterMenuByPermissions = (menus, userPermissions = []) => {
+// Submenus can also be limited to organiser accounts (organizerOnly) or to
+// roles (roles: ["SUPER_ADMIN"]). The API checks access again.
+const filterMenuByPermissions = (menus, userPermissions = [], user = null) => {
   return menus
     .map((menu) => {
       // Parent permission is mandatory
@@ -24,6 +26,8 @@ const filterMenuByPermissions = (menus, userPermissions = []) => {
 
       const filteredSubmenus = menu.submenus
         ? menu.submenus.filter((submenu) =>
+            (!submenu.organizerOnly || Boolean(user?.activeOrganization)) &&
+            (!submenu.roles || submenu.roles.includes(user?.activeRole?.key)) &&
             submenu.permissions?.some((permission) =>
               userPermissions.includes(permission)
             )
@@ -53,8 +57,8 @@ function MenuItems({ isOpen, user, current_module, onNavigate, touch = false }) 
   const userPermissions = user?.permissions || [];
 
   const filteredMenus = useMemo(() =>
-    filterMenuByPermissions(adminSidebarMenuItems, userPermissions),
-    [userPermissions]);
+    filterMenuByPermissions(adminSidebarMenuItems, userPermissions, user),
+    [userPermissions, user]);
 
   useEffect(() => {
     const activeMenu = filteredMenus.find(menu =>

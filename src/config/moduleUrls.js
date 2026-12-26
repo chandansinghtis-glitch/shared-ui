@@ -134,6 +134,19 @@ export const MARKETING_ROUTES = {
   FACEBOOK_ADS: "/facebook-ads",
 
   EMAIL: "/email",
+  EMAIL_DASHBOARD: "/email/dashboard",
+  EMAIL_BUYERS: "/email/buyers",
+  EMAIL_CAMPAIGNS: "/email/campaigns",
+  EMAIL_CREATE: "/email/create",
+  EMAIL_TEMPLATES: "/email/templates",
+  EMAIL_BALANCE: "/email/balance",
+  EMAIL_REPORTS: "/email/reports",
+  // Super admin
+  EMAIL_ADMIN_PROVIDER: "/email-admin/provider",
+  EMAIL_ADMIN_PRICING: "/email-admin/pricing",
+  EMAIL_ADMIN_USAGE: "/email-admin/usage",
+  EMAIL_ADMIN_TRANSACTIONS: "/email-admin/transactions",
+  EMAIL_ADMIN_PROFIT: "/email-admin/profit",
 
   SMS: "/sms",
 };
