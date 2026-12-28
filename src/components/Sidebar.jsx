@@ -9,8 +9,14 @@ import { MODULE_URLS } from "../config/moduleUrls";
 
 // ================== Helper: Filter menu items by permissions ==================
 
-// Submenus can also be limited to organiser accounts (organizerOnly) or to
-// roles (roles: ["SUPER_ADMIN"]). The API checks access again.
+// Submenus can also be limited to organiser accounts (organizerOnly), to
+// roles (roles: ["SUPER_ADMIN"]) or, with both set, to either of them.
+// The API checks access again.
+const isForUser = ({ organizerOnly, roles }, user) =>
+  (!organizerOnly && !roles) ||
+  Boolean(organizerOnly && user?.activeOrganization) ||
+  Boolean(roles?.includes(user?.activeRole?.key));
+
 const filterMenuByPermissions = (menus, userPermissions = [], user = null) => {
   return menus
     .map((menu) => {
@@ -26,8 +32,7 @@ const filterMenuByPermissions = (menus, userPermissions = [], user = null) => {
 
       const filteredSubmenus = menu.submenus
         ? menu.submenus.filter((submenu) =>
-            (!submenu.organizerOnly || Boolean(user?.activeOrganization)) &&
-            (!submenu.roles || submenu.roles.includes(user?.activeRole?.key)) &&
+            isForUser(submenu, user) &&
             submenu.permissions?.some((permission) =>
               userPermissions.includes(permission)
             )
